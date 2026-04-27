@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Le Petit Restaurant 🍽️</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #FFF8F0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: linear-gradient(135deg, #E85D04, #F48C06);
+            padding: 18px 20px 14px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(232, 93, 4, 0.35);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .header h1 {
+            font-size: clamp(1.4em, 4vw, 2em);
+            font-weight: 900;
+            color: white;
+            letter-spacing: 1px;
+            text-shadow: 1px 2px 4px rgba(0,0,0,0.2);
+        }
+        .header-sub {
+            font-size: clamp(0.85em, 2.5vw, 1.05em);
+            color: rgba(255,255,255,0.9);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* ===== BREADCRUMB ===== */
+        .breadcrumb {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 10px;
+            background: white;
+            border-bottom: 2px solid #F3E8D8;
+            flex-wrap: wrap;
+        }
+        .bc-step {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: clamp(0.7em, 2vw, 0.9em);
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 20px;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        .bc-step.done { background: #D4EDDA; color: #2E7D32; }
+        .bc-step.active { background: #FFE0CC; color: #E85D04; transform: scale(1.08); }
+        .bc-step.pending { background: #F0F0F0; color: #aaa; }
+        .bc-arrow { color: #ccc; font-size: 0.8em; }
+
+        /* ===== SCREENS ===== */
+        .screen {
+            animation: fadeSlide 0.4s ease;
+            padding-bottom: 30px;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== CHARACTER ===== */
+        .character-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            padding: 16px 20px 8px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .chef-emoji {
+            font-size: clamp(2.5em, 8vw, 4em);
+            animation: wobble 4s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+        @keyframes wobble {
+            0%,85%,100% { transform: rotate(0deg); }
+            88%         { transform: rotate(-8deg); }
+            93%         { transform: rotate(8deg); }
+            97%         { transform: rotate(-4deg); }
+        }
+        .bubble {
+            background: white;
+            border-radius: 18px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+            font-size: clamp(0.85em, 2.5vw, 1.05em);
+            font-weight: 600;
+            color: #444;
+            flex: 1;
+            position: relative;
+        }
+        .bubble::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            bottom: 14px;
+            border: 10px solid transparent;
+            border-right-color: white;
+            border-left: 0;
+            filter: drop-shadow(-3px 0 3px rgba(0,0,0,0.05));
+        }
+
+        /* ===== SECTION TITLE ===== */
+        .section-title {
+            text-align: center;
+            font-size: clamp(1.3em, 4vw, 1.8em);
+            font-weight: 800;
+            color: #E85D04;
+            padding: 8px 20px 4px;
+        }
+        .section-hint {
+            text-align: center;
+            color: #999;
+            font-size: clamp(0.8em, 2.5vw, 1em);
+            padding-bottom: 8px;
+        }
+
+        /* ===== FOOD GRID ===== */
+        .food-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(10px, 2vw, 18px);
+            padding: clamp(10px, 3vw, 20px);
+            max-width: 780px;
+            margin: 0 auto;
+        }
+        .food-card {
+            background: white;
+            border-radius: 22px;
+            padding: clamp(12px, 2.5vw, 18px) clamp(8px, 2vw, 14px);
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            border: 3px solid transparent;
+            transition: all 0.18s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .food-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.6), transparent 70%);
+            pointer-events: none;
+        }
+        .food-card:active { transform: scale(0.93); }
+        .food-card.selected {
+            border-color: #E85D04;
+            background: #FFF0E6;
+            transform: scale(1.04);
+            box-shadow: 0 6px 22px rgba(232, 93, 4, 0.25);
+        }
+        .food-emoji {
+            font-size: clamp(2.8em, 8vw, 4.2em);
+            display: block;
+            margin-bottom: 8px;
+            line-height: 1.1;
+        }
+        .food-name {
+            font-size: clamp(0.72em, 2vw, 0.92em);
+            font-weight: 700;
+            color: #555;
+            line-height: 1.2;
+        }
+        .check-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #E85D04;
+            color: white;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            animation: popIn 0.2s ease;
+        }
+        @keyframes popIn {
+            from { transform: scale(0); }
+            to   { transform: scale(1); }
+        }
+
+        /* ===== BUTTON ===== */
+        .btn {
+            display: block;
+            width: calc(100% - 40px);
+            max-width: 420px;
+            margin: 18px auto 0;
+            padding: clamp(14px, 3vw, 19px);
+            border-radius: 50px;
+            border: none;
+            font-size: clamp(1em, 3vw, 1.25em);
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            letter-spacing: 0.5px;
+        }
+        .btn-main {
+            background: linear-gradient(135deg, #E85D04, #F48C06);
+            color: white;
+            box-shadow: 0 6px 22px rgba(232, 93, 4, 0.4);
+        }
+        .btn-main:active { transform: scale(0.97); box-shadow: 0 2px 10px rgba(232, 93, 4, 0.3); }
+        .btn-main:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-green {
+            background: linear-gradient(135deg, #2E7D32, #43A047);
+            color: white;
+            box-shadow: 0 6px 22px rgba(46, 125, 50, 0.4);
+        }
+        .btn-green:active { transform: scale(0.97); }
+
+        /* ===== WELCOME ===== */
+        .welcome-wrap {
+            text-align: center;
+            padding: 30px 20px;
+        }
+        .welcome-big {
+            font-size: clamp(4em, 18vw, 8em);
+            animation: bounce 2.5s ease-in-out infinite;
+            display: block;
+            line-height: 1;
+        }
+        @keyframes bounce {
+            0%,100% { transform: translateY(0) rotate(-3deg); }
+            50%      { transform: translateY(-18px) rotate(3deg); }
+        }
+        .welcome-title {
+            font-size: clamp(1.6em, 5vw, 2.5em);
+            font-weight: 900;
+            color: #E85D04;
+            margin: 18px 0 8px;
+        }
+        .welcome-desc {
+            color: #888;
+            font-size: clamp(0.95em, 2.8vw, 1.2em);
+            margin-bottom: 26px;
+            font-weight: 500;
+        }
+
+        /* ===== ORDER SUMMARY ===== */
+        .order-card {
+            background: white;
+            border-radius: 22px;
+            margin: 10px 20px;
+            padding: 6px 10px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.09);
+            max-width: 700px;
+        }
+        .order-card { margin-left: auto; margin-right: auto; }
+        .order-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 13px 10px;
+            border-bottom: 1.5px solid #F5F0EA;
+            font-size: clamp(0.9em, 2.8vw, 1.1em);
+        }
+        .order-row:last-child { border-bottom: none; }
+        .order-emoji { font-size: clamp(1.8em, 5vw, 2.5em); flex-shrink: 0; }
+        .order-label { font-weight: 500; color: #777; font-size: 0.85em; }
+        .order-name { font-weight: 700; color: #333; }
+
+        /* ===== PLATE / EATING ===== */
+        .eating-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 20px 20px;
+        }
+        .progress-bar-wrap {
+            width: 100%;
+            max-width: 420px;
+            height: 16px;
+            background: #EEE;
+            border-radius: 50px;
+            overflow: hidden;
+            margin: 6px auto 4px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #E85D04, #F48C06);
+            border-radius: 50px;
+            transition: width 0.5s ease;
+        }
+        .eat-counter {
+            text-align: center;
+            color: #aaa;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .plate-visual {
+            width: clamp(260px, 70vw, 380px);
+            height: clamp(260px, 70vw, 380px);
+            background: radial-gradient(ellipse at 40% 30%, #FFFDF8 30%, #F5E8CC 70%, #DEBA88 100%);
+            border-radius: 50%;
+            border: clamp(8px, 2vw, 12px) solid #C9A96E;
+            box-shadow:
+                0 12px 40px rgba(0,0,0,0.18),
+                inset 0 3px 12px rgba(255,255,255,0.6),
+                inset 0 -4px 10px rgba(180,130,60,0.15);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 22px;
+            position: relative;
+            margin: 10px auto;
+        }
+        .plate-rim {
+            position: absolute;
+            inset: -16px;
+            border-radius: 50%;
+            border: clamp(12px, 3vw, 18px) solid transparent;
+            background: radial-gradient(ellipse, transparent 55%, rgba(180,130,60,0.12) 100%) border-box;
+            pointer-events: none;
+        }
+        .plate-food {
+            font-size: clamp(2.2em, 7vw, 3.4em);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            line-height: 1;
+            flex-shrink: 0;
+            animation: plateAppear 0.4s ease backwards;
+        }
+        .plate-food:active { transform: scale(1.3); }
+        @keyframes plateAppear {
+            from { transform: scale(0) rotate(-90deg); opacity: 0; }
+            to   { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes munch {
+            0%   { transform: scale(1); opacity: 1; }
+            30%  { transform: scale(1.6) rotate(15deg); }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+        .plate-food.munching { animation: munch 0.45s ease forwards; pointer-events: none; }
+        .eat-hint {
+            color: #bbb;
+            font-size: clamp(0.8em, 2.5vw, 0.95em);
+            text-align: center;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        /* ===== CELEBRATION ===== */
+        .celebration-wrap {
+            text-align: center;
+            padding: 30px 20px;
+        }
+        .stars-row {
+            font-size: clamp(1.8em, 6vw, 3em);
+            letter-spacing: 4px;
+            margin: 16px 0;
+        }
+        .confetti-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 200;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🍽️ Le Petit Restaurant</h1>
+    <div class="header-sub" id="headerSub">Bienvenue !</div>
+</div>
+
+<div id="breadcrumbBar"></div>
+<div id="app"></div>
+
+<canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+
+<script>
+// ==================== DATA ====================
+const DB = {
+    entrees: [
+        { id:'e1',  emoji:'🥗',  name:'Salade verte' },
+        { id:'e2',  emoji:'🍲',  name:'Soupe du jour' },
+        { id:'e3',  emoji:'🥕',  name:'Crudités colorées' },
+        { id:'e4',  emoji:'🥑',  name:'Toast avocat' },
+        { id:'e5',  emoji:'🍅',  name:'Tomates mozza' },
+        { id:'e6',  emoji:'🧀',  name:'Plateau fromages' },
+        { id:'e7',  emoji:'🥚',  name:'Œufs mayonnaise' },
+        { id:'e8',  emoji:'🦐',  name:'Crevettes roses' },
+        { id:'e9',  emoji:'🫒',  name:'Antipasti' },
+        { id:'e10', emoji:'🧆',  name:'Falafel croustillant' },
+        { id:'e11', emoji:'🥙',  name:'Wrap léger' },
+        { id:'e12', emoji:'🍱',  name:'Bento coloré' },
+    ],
+    plats: [
+        { id:'p1',  emoji:'🍝',  name:'Spaghetti bolognaise' },
+        { id:'p2',  emoji:'🍕',  name:'Pizza margherita' },
+        { id:'p3',  emoji:'🍗',  name:'Poulet rôti' },
+        { id:'p4',  emoji:'🍔',  name:'Burger maison' },
+        { id:'p5',  emoji:'🐟',  name:'Saumon grillé' },
+        { id:'p6',  emoji:'🥩',  name:'Entrecôte dorée' },
+        { id:'p7',  emoji:'🌮',  name:'Tacos du chef' },
+        { id:'p8',  emoji:'🍜',  name:'Ramen maison' },
+        { id:'p9',  emoji:'🥘',  name:'Tajine agneau' },
+        { id:'p10', emoji:'🫔',  name:'Burrito géant' },
+        { id:'p11', emoji:'🥗',  name:'Bowl du chef' },
+        { id:'p12', emoji:'🍛',  name:'Curry parfumé' },
+        { id:'p13', emoji:'🥞',  name:'Pancakes salés' },
+        { id:'p14', emoji:'🌯',  name:'Sandwich club' },
+        { id:'p15', emoji:'🍖',  name:'Côte de bœuf' },
+    ],
+    desserts: [
+        { id:'d1',  emoji:'🎂',  name:'Gâteau chocolat' },
+        { id:'d2',  emoji:'🍦',  name:'Glace vanille' },
+        { id:'d3',  emoji:'🍓',  name:'Fraises chantilly' },
+        { id:'d4',  emoji:'🍮',  name:'Crème brûlée' },
+        { id:'d5',  emoji:'🥧',  name:'Tarte aux pommes' },
+        { id:'d6',  emoji:'🍩',  name:'Beignet sucré' },
+        { id:'d7',  emoji:'🍫',  name:'Mousse chocolat' },
+        { id:'d8',  emoji:'🧁',  name:'Cupcake framboise' },
+        { id:'d9',  emoji:'🍰',  name:'Cheesecake citron' },
+        { id:'d10', emoji:'🍪',  name:'Cookies moelleux' },
+        { id:'d11', emoji:'🍭',  name:'Sucette colorée' },
+        { id:'d12', emoji:'🫐',  name:'Muffin myrtille' },
+        { id:'d13', emoji:'🍬',  name:'Bonbons arc-en-ciel' },
+        { id:'d14', emoji:'🥐',  name:'Croissant doré' },
+    ],
+    boissons: [
+        { id:'b1', emoji:'☕',  name:'Café' },
+        { id:'b2', emoji:'🍵',  name:'Thé vert' },
+        { id:'b3', emoji:'🫖',  name:'Infusion fleurie' },
+        { id:'b4', emoji:'🍊',  name:'Jus d\'orange' },
+        { id:'b5', emoji:'🥤',  name:'Limonade maison' },
+        { id:'b6', emoji:'🧃',  name:'Jus de pomme' },
+        { id:'b7', emoji:'🫗',  name:'Chocolat chaud' },
+        { id:'b8', emoji:'🍋',  name:'Citronnade fraîche' },
+        { id:'b9', emoji:'🥛',  name:'Lait frais' },
+        { id:'b10',emoji:'🧋',  name:'Bubble tea' },
+    ]
+};
+
+const STEPS = [
+    { key:'entree',  cat:'entrees',  icon:'🥗', label:'Entrée' },
+    { key:'plat',    cat:'plats',    icon:'🍽️', label:'Plat' },
+    { key:'dessert', cat:'desserts', icon:'🍰', label:'Dessert' },
+    { key:'boisson', cat:'boissons', icon:'☕', label:'Boisson' },
+];
+
+const CHEF_LINES = {
+    entrees:  ['Choisissez votre entrée ! 🥗', 'Par quoi on commence ? 😊', 'Une belle entrée pour bien démarrer !'],
+    plats:    ['Et le plat principal ? 🍽️', 'Qu\'est-ce qui vous ferait plaisir ? 😋', 'Le chef a tout préparé pour vous !'],
+    desserts: ['Un petit dessert ? 🍰', 'On termine en douceur ! 🤤', 'La place pour un dessert ? 😄'],
+    boissons: ['Que voulez-vous boire ? ☕', 'Une boisson pour accompagner ? 🥤', 'Et pour la boisson ?'],
+    confirm:  ['Voilà votre commande ! Parfait !', 'Magnifique choix ! Je file cuisiner !', 'Tout est noté, j\'arrive !'],
+    eating:   ['Touche chaque aliment pour le manger !', 'Tap tap tap, bon appétit !', 'Miam miam ! Tout est délicieux ?'],
+};
+
+function randLine(cat) {
+    const arr = CHEF_LINES[cat];
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// ==================== STATE ====================
+let state = {
+    phase:  'welcome', // welcome | entrees | plats | desserts | boissons | confirm | eating | celebration
+    stepIdx: 0,
+    menu: { entrees: [], plats: [], desserts: [], boissons: [] },
+    sel: { entree: null, plat: null, dessert: null, boisson: null },
+    plate: [],
+    totalItems: 0,
+    eatenCount: 0,
+    chefLine: '',
+};
+
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+function pick(arr, n) { return shuffle(arr).slice(0, n); }
+
+// ==================== AUDIO ====================
+let audioCtx = null;
+function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+}
+function playTone(freqs, dur = 0.25, vol = 0.22) {
+    try {
+        const ctx = getCtx();
+        freqs.forEach(([freq, delay]) => {
+            const osc = ctx.createOscillator();
+            const g   = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + dur);
+        });
+    } catch(e) {}
+}
+const SFX = {
+    select:    () => playTone([[440,0],[660,0.12]], 0.2),
+    next:      () => playTone([[330,0],[440,0.1],[550,0.2]], 0.2),
+    eat:       () => playTone([[280,0],[180,0.18]], 0.35),
+    celebrate: () => playTone([[523,0],[659,0.15],[784,0.30],[1047,0.45],[1319,0.60]], 0.3),
+};
+
+// ==================== CONFETTI ====================
+let confParticles = [];
+let confRunning = false;
+function launchConfetti() {
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx    = canvas.getContext('2d');
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    confParticles = [];
+    const cols = ['#E85D04','#F48C06','#FFD60A','#3A86FF','#FF006E','#8338EC','#06D6A0'];
+    for (let i = 0; i < 90; i++) {
+        confParticles.push({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * 200,
+            r: 6 + Math.random() * 8,
+            c: cols[Math.floor(Math.random() * cols.length)],
+            vx: (Math.random() - 0.5) * 4,
+            vy: 3 + Math.random() * 5,
+            rot: Math.random() * 360,
+            vr: (Math.random() - 0.5) * 10,
+        });
+    }
+    confRunning = true;
+    function draw() {
+        if (!confRunning) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confParticles.forEach(p => {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot * Math.PI / 180);
+            ctx.fillStyle = p.c;
+            ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r);
+            ctx.restore();
+        });
+        confParticles = confParticles.filter(p => p.y < canvas.height + 30);
+        if (confParticles.length > 0) requestAnimationFrame(draw);
+        else { confRunning = false; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    }
+    draw();
+    setTimeout(() => { confRunning = false; }, 5000);
+}
+
+// ==================== RENDER HELPERS ====================
+function setHeader(sub) {
+    document.getElementById('headerSub').textContent = sub;
+}
+
+function renderBreadcrumb() {
+    const bar = document.getElementById('breadcrumbBar');
+    if (['welcome','celebration'].includes(state.phase)) {
+        bar.innerHTML = '';
+        return;
+    }
+    const currentCat = STEPS[state.stepIdx]?.cat || '';
+    bar.innerHTML = `<div class="breadcrumb">` +
+        STEPS.map((s, i) => {
+            let cls = 'pending';
+            if (state.sel[s.key]) cls = 'done';
+            if (s.cat === currentCat && !['confirm','eating'].includes(state.phase)) cls = 'active';
+            return `<span class="bc-step ${cls}">${s.icon} ${s.label}${cls==='done'?' ✓':''}</span>
+                    ${i < STEPS.length-1 ? '<span class="bc-arrow">›</span>' : ''}`;
+        }).join('') +
+    `</div>`;
+}
+
+// ==================== SCREENS ====================
+function renderWelcome() {
+    setHeader('Bienvenue !');
+    document.getElementById('breadcrumbBar').innerHTML = '';
+    return `
+        <div class="screen welcome-wrap">
+            <span class="welcome-big">🍽️</span>
+            <h2 class="welcome-title">Le Petit Restaurant</h2>
+            <p class="welcome-desc">Le Chef est prêt à cuisiner pour toi !</p>
+            <div class="character-row">
+                <span class="chef-emoji">👨‍🍳</span>
+                <div class="bubble">Bonjour ! Je suis le Chef Marco ! Qu'est-ce qu'on vous sert aujourd'hui ?</div>
+            </div>
+            <button class="btn btn-main" onclick="startOrder()">🍴 Voir le menu !</button>
+        </div>`;
+}
+
+function renderFoodStep() {
+    const step = STEPS[state.stepIdx];
+    const items = state.menu[step.cat];
+    const selItem = state.sel[step.key];
+
+    const titles  = { entrees:'🥗 Les Entrées', plats:'🍽️ Les Plats', desserts:'🍰 Les Desserts', boissons:'☕ Cafés & Boissons' };
+    const subs    = { entrees:'Choisissez 1 entrée', plats:'Choisissez 1 plat', desserts:'Choisissez 1 dessert', boissons:'Choisissez 1 boisson' };
+    const nextLbl = ['Choisir un plat →','Choisir un dessert →','Choisir une boisson →','Voir ma commande ✓'][state.stepIdx];
+    const headers = ['Choisir une entrée 🥗','Choisir un plat 🍽️','Choisir un dessert 🍰','Choisir une boisson ☕'];
+
+    setHeader(headers[state.stepIdx]);
+    renderBreadcrumb();
+
+    const cards = items.map((item, idx) => {
+        const sel = selItem && selItem.id === item.id;
+        return `
+            <div class="food-card ${sel ? 'selected' : ''}"
+                 onclick="selectFood('${step.key}','${item.id}','${step.cat}')"
+                 style="animation-delay:${idx * 0.05}s">
+                ${sel ? '<div class="check-badge">✓</div>' : ''}
+                <span class="food-emoji">${item.emoji}</span>
+                <div class="food-name">${item.name}</div>
+            </div>`;
+    }).join('');
+
+    return `
+        <div class="screen">
+            <div class="character-row">
+                <span class="chef-emoji">👨‍🍳</span>
+                <div class="bubble">${state.chefLine}</div>
+            </div>
+            <h2 class="section-title">${titles[step.cat]}</h2>
+            <p class="section-hint">${subs[step.cat]}</p>
+            <div class="food-grid">${cards}</div>
+            <button class="btn btn-main" ${!selItem ? 'disabled' : ''}
+                    onclick="goNext()">
+                ${nextLbl}
+            </button>
+        </div>`;
+}
+
+function renderConfirm() {
+    setHeader('✅ Votre commande');
+    renderBreadcrumb();
+    const rows = STEPS.map(s => {
+        const it = state.sel[s.key];
+        if (!it) return '';
+        return `<div class="order-row">
+            <span class="order-emoji">${it.emoji}</span>
+            <div>
+                <div class="order-label">${s.label}</div>
+                <div class="order-name">${it.name}</div>
+            </div>
+        </div>`;
+    }).join('');
+
+    return `
+        <div class="screen">
+            <div class="character-row">
+                <span class="chef-emoji">👨‍🍳</span>
+                <div class="bubble">${state.chefLine}</div>
+            </div>
+            <h2 class="section-title">📋 Votre commande</h2>
+            <div class="order-card">${rows}</div>
+            <button class="btn btn-main" onclick="serveMeal()">🍽️ Servir le repas !</button>
+        </div>`;
+}
+
+function renderEating() {
+    setHeader('😋 Bon appétit !');
+    document.getElementById('breadcrumbBar').innerHTML = '';
+    const remaining = state.plate.filter(p => !p.eaten);
+    const prog = state.totalItems > 0 ? (state.eatenCount / state.totalItems) * 100 : 0;
+
+    const plateItems = remaining.map((p, i) =>
+        `<span class="plate-food"
+               id="pf-${p.uid}"
+               style="animation-delay:${i * 0.07}s"
+               onclick="eatFood('${p.uid}')">${p.emoji}</span>`
+    ).join('');
+
+    return `
+        <div class="screen">
+            <div class="character-row">
+                <span class="chef-emoji" style="font-size:clamp(2em,6vw,3em)">🧑</span>
+                <div class="bubble">${state.chefLine}</div>
+            </div>
+            <div class="eating-wrap">
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="progBar" style="width:${prog}%"></div>
+                </div>
+                <p class="eat-counter" id="eatCounter">${state.eatenCount}/${state.totalItems} mangé${state.eatenCount!==1?'s':''}</p>
+                <div class="plate-visual" id="thePlate">
+                    <div class="plate-rim"></div>
+                    ${plateItems || '<span style="font-size:3em;opacity:0.25">🍽️</span>'}
+                </div>
+                <p class="eat-hint">Touche chaque aliment pour le manger !</p>
+            </div>
+        </div>`;
+}
+
+function renderCelebration() {
+    setHeader('🎉 Bravo !');
+    document.getElementById('breadcrumbBar').innerHTML = '';
+    return `
+        <div class="screen celebration-wrap">
+            <div style="font-size:clamp(3.5em,14vw,6em);animation:bounce 1.2s ease-in-out infinite">🎉</div>
+            <h2 style="font-size:clamp(1.8em,5vw,2.8em);font-weight:900;color:#E85D04;margin:18px 0 10px">Bravo !</h2>
+            <p style="font-size:clamp(1em,3vw,1.3em);color:#666;font-weight:500;margin-bottom:4px">Tu as tout mangé ! 😋</p>
+            <p style="font-size:clamp(0.9em,2.5vw,1.1em);color:#999">Tu as été un super client !</p>
+            <div class="stars-row">⭐⭐⭐⭐⭐</div>
+            <div class="character-row" style="justify-content:center">
+                <span class="chef-emoji">👨‍🍳</span>
+                <div class="bubble">C'était un plaisir ! À très bientôt !</div>
+            </div>
+            <button class="btn btn-green" onclick="newRound()" style="margin-top:20px">🍴 Nouveau repas !</button>
+        </div>`;
+}
+
+// ==================== MAIN RENDER ====================
+function render() {
+    const app = document.getElementById('app');
+    switch (state.phase) {
+        case 'welcome':     app.innerHTML = renderWelcome();    break;
+        case 'entrees':
+        case 'plats':
+        case 'desserts':
+        case 'boissons':    app.innerHTML = renderFoodStep();   break;
+        case 'confirm':     app.innerHTML = renderConfirm();    break;
+        case 'eating':      app.innerHTML = renderEating();     break;
+        case 'celebration': app.innerHTML = renderCelebration();break;
+    }
+}
+
+// ==================== GAME LOGIC ====================
+function startOrder() {
+    state.menu = {
+        entrees:  pick(DB.entrees,  6),
+        plats:    pick(DB.plats,    6),
+        desserts: pick(DB.desserts, 6),
+        boissons: pick(DB.boissons, 4),
+    };
+    state.sel      = { entree:null, plat:null, dessert:null, boisson:null };
+    state.stepIdx  = 0;
+    state.phase    = 'entrees';
+    state.chefLine = randLine('entrees');
+    SFX.next();
+    render();
+}
+
+function selectFood(key, id, cat) {
+    const item = state.menu[cat].find(i => i.id === id);
+    state.sel[key] = item;
+    SFX.select();
+    render();
+}
+
+function goNext() {
+    if (state.stepIdx < STEPS.length - 1) {
+        state.stepIdx++;
+        const nextCat = STEPS[state.stepIdx].cat;
+        state.phase   = nextCat;
+        state.chefLine = randLine(nextCat);
+    } else {
+        state.phase   = 'confirm';
+        state.chefLine = randLine('confirm');
+    }
+    SFX.next();
+    render();
+}
+
+let uid = 0;
+function serveMeal() {
+    const plate = [];
+    const add = (item, n) => {
+        for (let i = 0; i < n; i++)
+            plate.push({ ...item, uid: 'u' + uid++, eaten: false });
+    };
+    if (state.sel.entree)  add(state.sel.entree,  2);
+    if (state.sel.plat)    add(state.sel.plat,    3);
+    if (state.sel.dessert) add(state.sel.dessert, 2);
+    if (state.sel.boisson) add(state.sel.boisson, 1);
+
+    state.plate      = shuffle(plate);
+    state.totalItems = plate.length;
+    state.eatenCount = 0;
+    state.phase      = 'eating';
+    state.chefLine   = randLine('eating');
+    SFX.next();
+    render();
+}
+
+function eatFood(uid) {
+    const item = state.plate.find(p => p.uid === uid);
+    if (!item || item.eaten) return;
+    item.eaten = true;
+    SFX.eat();
+
+    const el = document.getElementById('pf-' + uid);
+    if (el) {
+        el.classList.add('munching');
+        setTimeout(() => {
+            el.remove();
+            state.eatenCount++;
+
+            const total  = state.totalItems;
+            const eaten  = state.eatenCount;
+            const prog   = total > 0 ? (eaten / total * 100) : 0;
+
+            const bar = document.getElementById('progBar');
+            if (bar) bar.style.width = prog + '%';
+
+            const cnt = document.getElementById('eatCounter');
+            if (cnt) cnt.textContent = `${eaten}/${total} mangé${eaten!==1?'s':''}`;
+
+            if (eaten >= total) {
+                state.phase = 'celebration';
+                SFX.celebrate();
+                setTimeout(() => { launchConfetti(); render(); }, 300);
+            }
+        }, 450);
+    }
+}
+
+function newRound() {
+    state.phase = 'welcome';
+    SFX.next();
+    render();
+}
+
+// ==================== INIT ====================
+render();
+</script>
+</body>
+</html>
